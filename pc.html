@@ -8090,37 +8090,30 @@ function v52SavePartFromForm(rec){
     } catch (e) { /* 公休・有給の記録なし */ }
     return out.join('／');
   }
-  function otText(r) {
-    if (!r) return '';
-    var m = r.partTimeOverMin ? r.partTimeOverMin : (r.totalNormalMin || 0) + (r.totalNightMin || 0);
-    return m > 0 ? hm(m) : '';
-  }
   function sheet(name, s, e) {
     var k = norm(name), kinds = jget(KIND_KEY, {}), kind = kinds[k] || kinds[name] || '';
     var by = {};
     recs().forEach(function (r) { if (norm(r.staffName) === k && !(r.date in by)) by[r.date] = r; });
-    var rows = [], d = dparse(s), end = dparse(e), n = 0, tot = 0, miss = 0, admin = 0, ot = 0;
+    var rows = [], d = dparse(s), end = dparse(e), n = 0, tot = 0, miss = 0, admin = 0;
     for (; d <= end; d.setDate(d.getDate() + 1)) {
       var ds = dstr(d), r = by[ds], ci = r && r.clockIn || '', co = r && r.clockOut || '', a = toMin(ci), b = toMin(co), span = '', note = [];
       if (a !== null && b !== null) { var m = b - a; if (m < 0) m += 1440; span = hm(m); tot += m; n++; }
       else if (a !== null || b !== null) { miss++; note.push(a === null ? '出勤打刻なし' : '退勤打刻なし'); }
       if (r && r.editedByAdmin && (ci || co)) { admin++; note.push('★修正'); }
-      var ol = otText(r); if (ol) ot += r.partTimeOverMin ? r.partTimeOverMin : (r.totalNormalMin || 0) + (r.totalNightMin || 0);
-      rows.push({ date: ds, wd: d.getDay(), leave: leaveLabel(name, ds), ci: ci, co: co, span: span, ot: ol, note: note.join(' ') });
+      rows.push({ date: ds, wd: d.getDay(), leave: leaveLabel(name, ds), ci: ci, co: co, span: span, note: note.join(' ') });
     }
     var per = 31, pages = Math.max(1, Math.ceil(rows.length / per)), html = '';
     for (var p = 0; p < pages; p++) {
       var part = rows.slice(p * per, (p + 1) * per);
       html += '<div class="pg"><h1>打刻記録表</h1><div class="meta"><span class="nm">氏名　' + esc(name) + '</span><span>' + (kind === 'part' ? 'パート' : kind === 'full' ? '正社員' : '') + '</span>' +
         '<span>期間　' + esc(s) + ' 〜 ' + esc(e) + (pages > 1 ? '　(' + (p + 1) + '/' + pages + ')' : '') + '</span></div>' +
-        '<table><colgroup><col style="width:21mm"><col style="width:10mm"><col style="width:24mm"><col style="width:20mm"><col style="width:20mm"><col style="width:22mm"><col style="width:20mm"><col></colgroup>' +
-        '<tr><th>日付</th><th>曜</th><th>公休・有給</th><th>出勤</th><th>退勤</th><th>拘束時間</th><th>残業(申請)</th><th>備考</th></tr>' +
+        '<table><colgroup><col style="width:21mm"><col style="width:10mm"><col style="width:24mm"><col style="width:20mm"><col style="width:20mm"><col style="width:24mm"><col></colgroup>' +
+        '<tr><th>日付</th><th>曜</th><th>公休・有給</th><th>出勤</th><th>退勤</th><th>拘束時間</th><th>備考</th></tr>' +
         part.map(function (x) {
-          return '<tr class="' + (x.wd === 0 ? 'su' : x.wd === 6 ? 'sa' : '') + '"><td>' + Number(x.date.slice(5, 7)) + '/' + Number(x.date.slice(8)) + '</td><td>' + WD[x.wd] + '</td><td>' + esc(x.leave) + '</td><td>' + x.ci + '</td><td>' + x.co + '</td><td>' + x.span + '</td><td>' + x.ot + '</td><td class="l">' + esc(x.note) + '</td></tr>';
+          return '<tr class="' + (x.wd === 0 ? 'su' : x.wd === 6 ? 'sa' : '') + '"><td>' + Number(x.date.slice(5, 7)) + '/' + Number(x.date.slice(8)) + '</td><td>' + WD[x.wd] + '</td><td>' + esc(x.leave) + '</td><td>' + x.ci + '</td><td>' + x.co + '</td><td>' + x.span + '</td><td class="l">' + esc(x.note) + '</td></tr>';
         }).join('') + '</table>' +
-        (p === pages - 1 ? '<div class="sum">出勤日数 <b>' + n + '日</b>　拘束時間合計 <b>' + hm(tot) + '</b>　残業(申請)合計 <b>' + hm(ot) + '</b>　打刻漏れ <b>' + miss + '件</b>' + (admin ? '　管理者修正 <b>' + admin + '件</b>' : '') + '</div>' +
-          '<div class="note">＊拘束時間は 退勤−出勤(休憩時間を含む)です。　＊★修正=管理者が修正した打刻です。</div>' +
-          '<table class="sg"><tr><th>本人確認</th><th>主任印</th><th>事務長印</th></tr><tr><td></td><td></td><td></td></tr></table>' : '') + '</div>';
+        (p === pages - 1 ? '<div class="sum">出勤日数 <b>' + n + '日</b>　拘束時間合計 <b>' + hm(tot) + '</b>　打刻漏れ <b>' + miss + '件</b>' + (admin ? '　管理者修正 <b>' + admin + '件</b>' : '') + '</div>' +
+          '<div class="note">＊拘束時間は 退勤−出勤(休憩時間を含む)です。　＊★修正=管理者が修正した打刻です。</div>' : '') + '</div>';
     }
     return html;
   }
@@ -8129,7 +8122,7 @@ function v52SavePartFromForm(rec){
     '.meta{display:flex;justify-content:space-between;align-items:baseline;font-size:10pt;margin-bottom:2.5mm}.nm{font-size:13pt;font-weight:700}' +
     'table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:9.5pt}th,td{border:.3mm solid #000;text-align:center;vertical-align:middle;padding:.4mm .8mm;height:6.6mm}' +
     'th{background:#e8eff7;font-weight:700}td.l{text-align:left;font-size:8.5pt}tr.sa td{background:#eef4ff}tr.su td{background:#ffeeee}' +
-    '.sum{font-size:10pt;margin-top:3mm}.note{font-size:8pt;margin-top:1.5mm}table.sg{width:90mm;margin:4mm 0 0 auto}table.sg td{height:16mm}';
+    '.sum{font-size:10pt;margin-top:3mm}.note{font-size:8pt;margin-top:1.5mm}';
   function buildHtml(names, s, e) { return names.map(function (n) { return sheet(n, s, e); }).join(''); }
   function printHtml(body) {
     var f = document.createElement('iframe'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'; document.body.appendChild(f);
@@ -8190,11 +8183,11 @@ function v52SavePartFromForm(rec){
     var inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json'; inp.style.display = 'none';
     inp.addEventListener('change', function () { var f = inp.files && inp.files[0]; inp.value = ''; if (f) onFile(f); });
     holder.appendChild(inp);
-    [['btnImportAll', '📥 全員の打刻を取り込む', 'bg-teal-600 hover:bg-teal-700', function () { inp.click(); }],
-     ['btnPrintAllPunch', '🖨️ 全員の打刻票をまとめて印刷', 'bg-rose-600 hover:bg-rose-700', openDialog]].forEach(function (x) {
+    [['btnImportAll', '📥 全員の打刻を取り込む', '#0f766e', function () { inp.click(); }],
+     ['btnPrintAllPunch', '🖨️ 全員の打刻票をまとめて印刷', '#be123c', openDialog]].forEach(function (x) {
       if ($(x[0])) return;
       var b = document.createElement('button'); b.type = 'button'; b.id = x[0]; b.textContent = x[1];
-      b.className = x[2] + ' text-white text-sm font-bold px-4 py-2 rounded-lg shadow whitespace-nowrap'; b.addEventListener('click', x[3]); holder.appendChild(b);
+      b.style.cssText = 'background:' + x[2] + ';color:#fff;font-weight:700;font-size:14px;padding:10px 18px;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.3);white-space:nowrap;cursor:pointer;border:0'; b.addEventListener('click', x[3]); holder.appendChild(b);
     });
   }
   window.kintaiAllPunch = { buildHtml: buildHtml, staffInRange: staffInRange, css: CSS, applyAll: applyAll, clean: clean };
