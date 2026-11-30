@@ -8107,13 +8107,13 @@ function v52SavePartFromForm(rec){
       var part = rows.slice(p * per, (p + 1) * per);
       html += '<div class="pg"><h1>打刻記録表</h1><div class="meta"><span class="nm">氏名　' + esc(name) + '</span><span>' + (kind === 'part' ? 'パート' : kind === 'full' ? '正社員' : '') + '</span>' +
         '<span>期間　' + esc(s) + ' 〜 ' + esc(e) + (pages > 1 ? '　(' + (p + 1) + '/' + pages + ')' : '') + '</span></div>' +
-        '<table><colgroup><col style="width:21mm"><col style="width:10mm"><col style="width:24mm"><col style="width:20mm"><col style="width:20mm"><col style="width:24mm"><col></colgroup>' +
-        '<tr><th>日付</th><th>曜</th><th>公休・有給</th><th>出勤</th><th>退勤</th><th>拘束時間</th><th>備考</th></tr>' +
+        '<table><colgroup><col style="width:24mm"><col style="width:12mm"><col style="width:28mm"><col style="width:28mm"><col></colgroup>' +
+        '<tr><th>日付</th><th>曜</th><th>出勤</th><th>退勤</th><th>備考</th></tr>' +
         part.map(function (x) {
-          return '<tr class="' + (x.wd === 0 ? 'su' : x.wd === 6 ? 'sa' : '') + '"><td>' + Number(x.date.slice(5, 7)) + '/' + Number(x.date.slice(8)) + '</td><td>' + WD[x.wd] + '</td><td>' + esc(x.leave) + '</td><td>' + x.ci + '</td><td>' + x.co + '</td><td>' + x.span + '</td><td class="l">' + esc(x.note) + '</td></tr>';
+          return '<tr class="' + (x.wd === 0 ? 'su' : x.wd === 6 ? 'sa' : '') + '"><td>' + Number(x.date.slice(5, 7)) + '/' + Number(x.date.slice(8)) + '</td><td>' + WD[x.wd] + '</td><td>' + x.ci + '</td><td>' + x.co + '</td><td class="l">' + esc(x.note) + '</td></tr>';
         }).join('') + '</table>' +
-        (p === pages - 1 ? '<div class="sum">出勤日数 <b>' + n + '日</b>　拘束時間合計 <b>' + hm(tot) + '</b>　打刻漏れ <b>' + miss + '件</b>' + (admin ? '　管理者修正 <b>' + admin + '件</b>' : '') + '</div>' +
-          '<div class="note">＊拘束時間は 退勤−出勤(休憩時間を含む)です。　＊★修正=管理者が修正した打刻です。</div>' : '') + '</div>';
+        (p === pages - 1 ? '<div class="sum">出勤日数 <b>' + n + '日</b>　打刻漏れ <b>' + miss + '件</b>' + (admin ? '　管理者修正 <b>' + admin + '件</b>' : '') + '</div>' +
+          '<div class="note">＊★修正=管理者が修正した打刻です。</div>' : '') + '</div>';
     }
     return html;
   }
